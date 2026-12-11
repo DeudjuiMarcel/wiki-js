@@ -1,0 +1,96 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    env: staging
+    team: dcocumentation
+  name: wiki-staging
+spec: {}
+status: {}
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    env: prod
+    team: dcocumentation
+  name: wiki-prod
+spec: {}
+status: {}
+
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: wiki-prod-quota
+  namespace: wiki-prod
+
+spec:
+  hard:
+    limits.cpu: "2"
+    limits.memory: "2Gi"
+    requests.cpu: "1"
+    requests.memory: "1Gi"
+    pods: "6"
+
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: wiki-prod-limit
+  namespace: wiki-prod
+
+spec:
+  limits:
+    - default:
+        cpu: "500m"
+        memory: "512Mi"
+      defaultRequest:
+        cpu: "200m"
+        memory: "256Mi"
+      max:
+        cpu: "1"
+        memory: "1Gi"
+      min:
+        cpu: "100m"
+        memory: "128Mi"
+      type: Container
+
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: wiki-staging-quota
+  namespace: wiki-staging
+
+spec:
+  hard:
+    limits.cpu: "2"
+    limits.memory: "2Gi"
+    requests.cpu: "1"
+    requests.memory: "1Gi"
+    pods: "6"
+
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: wiki-staging-limit
+  namespace: wiki-staging
+
+spec:
+  limits:
+    - default:
+        cpu: "500m"
+        memory: "512Mi"
+      defaultRequest:
+        cpu: "200m"
+        memory: "256Mi"
+      max:
+        cpu: "1"
+        memory: "1Gi"
+      min:
+        cpu: "100m"
+        memory: "128Mi"
+      type: Container
