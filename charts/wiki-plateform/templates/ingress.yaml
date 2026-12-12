@@ -6,6 +6,9 @@ metadata:
   labels:
     {{- include "wiki-plateform.labels" . | nindent 4 }}
   {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 spec:
   {{- with .Values.ingress.className }}
   ingressClassName: {{ . }}
@@ -24,11 +27,11 @@ spec:
     - host: {{ .Values.ingress.host | quote }}
       http:
         paths:
-            {{ .Values.ingress.paths | quote }}
+          - path: {{ .Values.ingress.path | default "/" }}
+            pathType: Prefix
             backend:
               service:
                 name: {{ .Release.Name }}-platform
                 port:
-                  number: {{ $.Values.service.port }}
-          {{- end }}
+                  number: {{ .Values.service.port }}
 {{- end }}

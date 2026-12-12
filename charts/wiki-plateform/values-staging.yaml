@@ -4,3 +4,6 @@ ha: false
 
 persistence:
   size: 1Gi
+
+ingress:
+  host: wiki-staging.tp.local

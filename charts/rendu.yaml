@@ -1,0 +1,353 @@
+---
+# Source: wiki-plateform/templates/cronjob.yaml
+# https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wiki-backup
+  namespace: wiki-prod
+  labels:
+    app: wiki
+  annotations:
+    helm.sh/resource-policy: keep
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  # AKS: default,managed-premium
+  # GKE: standard
+  # EKS: gp2 (custom)
+  # Rook: rook-ceph-block,rook-ceph-fs
+  storageClassName: local-path
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+# Source: wiki-plateform/charts/postgresql/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: wiki-prod-postgresql
+  labels:
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/instance: wiki-prod
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  type: ClusterIP
+  ports:
+    - port: 5432
+      targetPort: 5432
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/instance: wiki-prod
+
+---
+# Source: wiki-plateform/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: wiki-prod-platform
+  labels:
+    helm.sh/chart: wiki-plateform-0.1.0
+    app.kubernetes.io/name: wiki-plateform
+    app.kubernetes.io/instance: wiki-prod
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  type: ClusterIP
+  ports:
+    - port: 3000
+      targetPort: 3000
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: wiki-plateform
+    app.kubernetes.io/instance: wiki-prod
+
+---
+# Source: wiki-plateform/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wiki-prod-wiki-plateform
+  labels:
+    helm.sh/chart: wiki-plateform-0.1.0
+    app.kubernetes.io/name: wiki-plateform
+    app.kubernetes.io/instance: wiki-prod
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  initContainers:
+    - name: wait-for-db
+      image: postgres:16-alpine
+      command:
+        - sh
+        - -c
+        - |
+          until pg_isready -h wiki-prod-postgresql -p 5432 -U wiki-user; do
+            echo "En attente de PostgreSQL..."
+            sleep 2
+          done
+          echo "PostgreSQL est prêt."
+
+
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: wiki-plateform
+      app.kubernetes.io/instance: wiki-prod
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: wiki-plateform-0.1.0
+        app.kubernetes.io/name: wiki-plateform
+        app.kubernetes.io/instance: wiki-prod
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/managed-by: Helm
+        db-access: "true"
+    spec:
+     
+      containers:
+        - name: wiki-plateform
+          env:
+            - name: DB_TYPE
+              value: postgres
+            - name: DB_HOST
+              value: wiki-prod-postgresql
+
+
+            - name: DB_PORT
+              value: "5432"
+
+            - name: DB_USER
+              value: wiki-user
+            
+            - name: DB_NAME
+              value: wiki-db
+
+            - name: DB_PASS
+              valueFrom: 
+                secretKeyRef:
+                  name: wiki-db
+                  key: password
+            - name: HA_ACTIVE
+              value: "true"         
+          image: "ghcr.io/requarks/wiki:2.5"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 300m
+              memory: 356Mi
+          
+
+---
+# Source: wiki-plateform/charts/postgresql/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: wiki-prod-postgresql
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: postgresql
+      app.kubernetes.io/instance: wiki-prod
+  serviceName: wiki-prod-postgresql
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/instance: wiki-prod
+
+    spec:
+      containers:
+        - name: postgresql
+          image: "postgres:16-alpine"
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: wiki-db
+                  key: password
+            - name: POSTGRES_USER
+              value: wiki-user
+
+            - name: POSTGRES_DB
+              value: wiki-db
+
+          ports:
+            - name: postgres-port
+              containerPort: 5432
+              protocol: TCP
+          livenessProbe:
+            exec:
+              command:
+              - pg_isready
+              - -U
+              - wiki-user
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command:
+              - pg_isready
+              - -U
+              - wiki-user
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 300m
+              memory: 356Mi
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+
+      spec:
+        accessModes:
+          - ReadWriteOnce
+
+        storageClassName: local-path
+
+        resources:
+          requests:
+            storage: 1Gi
+
+
+---
+# Source: wiki-plateform/templates/cronjob.yaml
+# https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wiki-backup-job
+  namespace: wiki-prod
+spec:
+  schedule: "0 2 * * *" # a 2h chaque jour min heure jourdumois mois joursemaine
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: bd_dump
+              image: postgres:16-alpine
+              args:
+                [
+                  "/bin/sh",
+                  "-c",
+                  "pg_dump -h wiki-prod-postgresql -p 5432 -U wiki-user -F t -f /backup/backup-wiki-db.tar; find . -name * -type f -mtime +7 -exec rm -f {} \\; ",
+                ]
+              volumeMounts:
+                - name: wiki-backup
+                  mountPath: "/backup/"
+
+          restartPolicy: OnFailure
+          volumes:
+            - name: wiki-backup
+
+
+---
+# Source: wiki-plateform/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wiki-prod-wiki-plateform
+  labels:
+    helm.sh/chart: wiki-plateform-0.1.0
+    app.kubernetes.io/name: wiki-plateform
+    app.kubernetes.io/instance: wiki-prod
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+---
+# Source: wiki-plateform/charts/postgresql/templates/tests/test-connection.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "wiki-prod-postgresql-test-connection"
+  labels:
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/instance: wiki-prod
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['wiki-prod-postgresql:5432']
+  restartPolicy: Never
+
+---
+# Source: wiki-plateform/templates/tests/test-connection.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "wiki-prod-wiki-plateform-test-connection"
+  labels:
+    helm.sh/chart: wiki-plateform-0.1.0
+    app.kubernetes.io/name: wiki-plateform
+    app.kubernetes.io/instance: wiki-prod
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['wiki-prod-wiki-plateform:3000']
+  restartPolicy: Never
+
+---
+# Source: wiki-plateform/templates/job.yaml
+# https://kubernetes.io/docs/concepts/workloads/controllers/job/
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: job-test
+  labels:
+    app: wikijs
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  template:
+    metadata:
+      name: test-job
+      labels:
+        app: wikijs
+    spec:
+      containers:
+        - name: test-job-wiki
+          image: curlimages/curl:8.11.1
+          command:
+            [
+              "sh",
+              "-c",
+              "curl -fsS --retry 15 --retry-delay 2 --retry-all-errors wiki-prod-platform/healthz",
+            ]
+
