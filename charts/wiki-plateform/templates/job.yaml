@@ -26,5 +26,5 @@ spec:
             [
               "sh",
               "-c",
-              "curl -fsS --retry 15 --retry-delay 2 --retry-all-errors {{ .Release.Name }}-platform/healthz",
+              "curl -fsS --retry 15 --retry-delay 2 --retry-all-errors {{ .Release.Name }}-platform:{{ .Values.service.port }}/healthz",
             ]
