@@ -8,21 +8,6 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
 
-  {{- if .Values.postgresql.enabled }}
-  initContainers:
-    - name: wait-for-db
-      image: {{ .Values.postgresql.imageT }}
-      command:
-        - sh
-        - -c
-        - |
-          until pg_isready -h {{ .Release.Name }}-postgresql -p {{ .Values.postgresql.port }} -U {{ .Values.postgresql.auth.username }}; do
-            echo "En attente de PostgreSQL..."
-            sleep 2
-          done
-          echo "PostgreSQL est prêt."
-  {{- end }}
-
 
   replicas: {{ .Values.replicaCount }}
 
@@ -42,7 +27,21 @@ spec:
         {{- end }}
         db-access: "true"
     spec:
-     
+
+      {{- if .Values.postgresql.enabled }}
+      initContainers:
+        - name: wait-for-db
+          image: {{ .Values.postgresql.imageT }}
+          command:
+            - sh
+            - -c
+            - |
+              until pg_isready -h {{ .Release.Name }}-postgresql -p {{ .Values.postgresql.port }} -U {{ .Values.postgresql.auth.username }}; do
+                echo "En attente de PostgreSQL..."
+                sleep 2
+              done
+              echo "PostgreSQL est prêt."
+      {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           env:
