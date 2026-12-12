@@ -54,4 +54,4 @@ readinessProbe:
 ha: false
 
 networkPolicy:
-  enabled: false
+  enabled: true
