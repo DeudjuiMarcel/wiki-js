@@ -1,9 +1,12 @@
+{{- if .Values.backup.enabled -}}
 # https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: wiki-backup-job
   namespace: wiki-prod
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   schedule: "0 2 * * *" # a 2h chaque jour min heure jourdumois mois joursemaine
   jobTemplate:
@@ -37,6 +40,7 @@ metadata:
   labels:
     app: wiki
   annotations:
+    argocd.argoproj.io/sync-wave: "2"
     helm.sh/resource-policy: keep
     argocd.argoproj.io/sync-options: Delete=false,Prune=false
 spec:
@@ -50,4 +54,6 @@ spec:
   resources:
     requests:
       storage: {{ .Values.postgresql.persistence.size }}
----
+
+
+{{- end }}
