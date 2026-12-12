@@ -28,10 +28,10 @@ metadata:
 
 spec:
   hard:
-    limits.cpu: "2"
-    limits.memory: "2Gi"
-    requests.cpu: "1"
-    requests.memory: "1Gi"
+    limits.cpu: "4"
+    limits.memory: "5Gi"
+    requests.cpu: "2"
+    requests.memory: "3Gi"
     pods: "6"
 
 ---
