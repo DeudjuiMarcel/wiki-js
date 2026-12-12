@@ -15,7 +15,7 @@ spec:
   - from:
     - podSelector:
         matchLabels:
-          db-access: true
+          db-access: "true"
     ports:
     - protocol: TCP
       port: 5432
