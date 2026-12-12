@@ -11,7 +11,7 @@ spec:
       template:
         spec:
           containers:
-            - name: bd_dump
+            - name: bd-dump
               image: {{ .Values.postgresql.imageT }}
               args:
                 [
