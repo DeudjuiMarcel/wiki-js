@@ -11,8 +11,10 @@ spec:
         elements:
           - name: staging
             namespace: wiki-staging
+            autoSync: "true"
           - name: prod
             namespace: wiki-prod
+            autoSync: "false"
   template:
     metadata:
       name: "wiki-{{ .name }}"
@@ -21,7 +23,7 @@ spec:
       source:
         repoURL: https://github.com/DeudjuiMarcel/wiki-js
         targetRevision: main
-        path: charts/wiki-plateform #chemin du chart
+        path: charts/wiki-plateform
         helm:
           valueFiles:
             - values.yaml
@@ -29,7 +31,11 @@ spec:
       destination:
         server: https://kubernetes.default.svc
         namespace: "{{ .namespace }}"
+  templatePatch: |
+    {{- if eq .autoSync "true" }}
+    spec:
       syncPolicy:
         automated:
           prune: true
           selfHeal: true
+    {{- end }}
