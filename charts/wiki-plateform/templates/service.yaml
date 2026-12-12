@@ -1,15 +1,14 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "wiki-plateform.fullname" . }}
+  name: {{ .Release.Name }}-platform
   labels:
     {{- include "wiki-plateform.labels" . | nindent 4 }}
 spec:
   type: {{ .Values.service.type }}
   ports:
     - port: {{ .Values.service.port }}
-      targetPort: http
+      targetPort: {{ .Values.service.port }}
       protocol: TCP
-      name: http
   selector:
     {{- include "wiki-plateform.selectorLabels" . | nindent 4 }}

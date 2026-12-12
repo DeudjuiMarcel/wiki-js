@@ -1,0 +1,6 @@
+replicaCount: 2
+
+ha: false
+
+persistence:
+  size: 1Gi

@@ -8,6 +8,8 @@ spec:
   selector:
     matchLabels:
       {{- include "postgresql.selectorLabels" . | nindent 6 }}
+  serviceName: {{ .Release.Name }}-postgresql
+  replicas: {{ .Values.replicaCount }}
   template:
     metadata:
       labels:

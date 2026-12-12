@@ -1,0 +1,29 @@
+# https://kubernetes.io/docs/concepts/workloads/controllers/job/
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: job-test
+  labels:
+    app: wikijs
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  template:
+    metadata:
+      name: test-job
+      labels:
+        app: wikijs
+    spec:
+      containers:
+        - name: test-job-wiki
+          image: curlimages/curl:8.11.1
+          command:
+            [
+              "sh",
+              "-c",
+              "curl -fsS --retry 15 --retry-delay 2 --retry-all-errors {{ .Release.Name }}-platform/healthz",
+            ]

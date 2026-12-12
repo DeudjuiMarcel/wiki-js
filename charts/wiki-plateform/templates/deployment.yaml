@@ -4,10 +4,28 @@ metadata:
   name: {{ include "wiki-plateform.fullname" . }}
   labels:
     {{- include "wiki-plateform.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
 spec:
-  {{- if not .Values.autoscaling.enabled }}
-  replicas: {{ .Values.replicaCount }}
+
+  {{- if .Values.postgresql.enabled }}
+  initContainers:
+    - name: wait-for-db
+      image: {{ .Values.postgresql.imageT }}
+      command:
+        - sh
+        - -c
+        - |
+          until pg_isready -h {{ .Release.Name }}-postgresql -p {{ .Values.postgresql.port }} -U {{ .Values.postgresql.auth.username }}; do
+            echo "En attente de PostgreSQL..."
+            sleep 2
+          done
+          echo "PostgreSQL est prêt."
   {{- end }}
+
+
+  replicas: {{ .Values.replicaCount }}
+
   selector:
     matchLabels:
       {{- include "wiki-plateform.selectorLabels" . | nindent 6 }}
@@ -22,57 +40,54 @@ spec:
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
+        db-access: "true"
     spec:
-      {{- with .Values.imagePullSecrets }}
-      imagePullSecrets:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      serviceAccountName: {{ include "wiki-plateform.serviceAccountName" . }}
-      {{- with .Values.podSecurityContext }}
-      securityContext:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+     
       containers:
         - name: {{ .Chart.Name }}
-          {{- with .Values.securityContext }}
-          securityContext:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
+          env:
+            - name: DB_TYPE
+              value: postgres
+            
+
+            {{- if .Values.postgresql.enabled }}
+            - name: DB_HOST
+              value: {{ .Release.Name }}-postgresql
+            
+            {{- else }}
+            - name: DB_HOST
+              value: {{ required "External.database.host doit être fourni" .Values.externalDatabase.host}}-postgresql
+            {{- end }}
+
+
+            - name: DB_PORT
+              value: {{ .Values.postgresql.port | quote }}
+
+            - name: DB_USER
+              value: {{ .Values.postgresql.auth.username }}
+            
+            - name: DB_NAME
+              value: {{ .Values.postgresql.auth.database }}
+
+            - name: DB_PASS
+              valueFrom: 
+                secretKeyRef:
+                  name: {{ required "postgresql.existingSecret est obligatoire" .Values.postgresql.auth.existingSecret }}
+                  key: {{ .Values.postgresql.auth.secretKey }}
+
+            {{- if .Values.ha }}
+            - name: HA_ACTIVE
+              value: "true"
+
+            {{- end }}         
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
               protocol: TCP
-          {{- with .Values.livenessProbe }}
-          livenessProbe:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
-          {{- with .Values.readinessProbe }}
-          readinessProbe:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
           {{- with .Values.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with .Values.volumeMounts }}
-          volumeMounts:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
-      {{- with .Values.volumes }}
-      volumes:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.nodeSelector }}
-      nodeSelector:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.affinity }}
-      affinity:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.tolerations }}
-      tolerations:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+          

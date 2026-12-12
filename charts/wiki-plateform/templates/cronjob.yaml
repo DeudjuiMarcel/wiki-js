@@ -1,0 +1,53 @@
+# https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/
+apiVersion: batch/v1beta1
+kind: CronJob
+metadata:
+  name: wiki-backup-job
+  namespace: wiki-prod
+spec:
+  schedule: "0 2 * * *" # a 2h chaque jour min heure jourdumois mois joursemaine
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: bd_dump
+              image: {{ .Values.postgresql.imageT }}
+              args:
+                [
+                  "/bin/sh",
+                  "-c",
+                  "pg_dump -h {{ .Release.Name }}-postgresql -p {{ .Values.postgresql.port }} -U {{ .Values.postgresql.auth.username }} -F t -f /backup/backup-wiki-db.tar; find . -name * -type f -mtime +{{ .Values.backup.retentionDays}} -exec rm -f {} \\; ",
+                ]
+              volumeMounts:
+                - name: wiki-backup
+                  mountPath: "/backup/"
+
+          restartPolicy: OnFailure
+          volumes:
+            - name: wiki-backup
+
+---
+# https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wiki-backup
+  namespace: wiki-prod
+  labels:
+    app: wiki
+  annotations:
+    helm.sh/resource-policy: keep
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  # AKS: default,managed-premium
+  # GKE: standard
+  # EKS: gp2 (custom)
+  # Rook: rook-ceph-block,rook-ceph-fs
+  storageClassName: {{ .Values.postgresql.persistence.storageClass }}
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.postgresql.persistence.size }}
+---

@@ -1,0 +1,27 @@
+replicaCount: 2
+
+ha: true
+
+persistence:
+  size: 3Gi
+
+backup:
+  enabled: true
+  retentionDays: "7"
+
+resources:
+  requests:
+    cpu: 300m
+    memory: 356Mi
+  limits:
+    memory: 512Mi
+    cpu: 500m
+
+postgresql:
+  resources:
+    requests:
+      cpu: 300m
+      memory: 356Mi
+    limits:
+      memory: 512Mi
+      cpu: 500m

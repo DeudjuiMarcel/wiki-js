@@ -4,12 +4,13 @@ metadata:
   name: {{ .Release.Name }}-postgresql
   labels:
     {{- include "postgresql.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   type: {{ .Values.service.type }}
   ports:
     - port: {{ .Values.service.port }}
-      targetPort: http
+      targetPort: {{ .Values.service.port }}
       protocol: TCP
-      name: http
   selector:
     {{- include "postgresql.selectorLabels" . | nindent 4 }}
