@@ -12,6 +12,10 @@ spec:
   jobTemplate:
     spec:
       template:
+        metadata:
+          name: backup-task
+          labels:
+            db-access: "true"
         spec:
           containers:
             - name: bd-dump
