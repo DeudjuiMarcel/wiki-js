@@ -16,6 +16,14 @@ spec:
   clusterResourceWhitelist:
     - group: ""
       kind: Namespace
+  syncWindows:
+    - kind: allow # autoriser les syncs PENDANT la fenêtre
+      schedule: "0 9 * * 1-5" # à 9h00, du lundi (1) au vendredi (5)
+      duration: 8h # pendant 8 heures, donc jusqu'à 17h00
+      timeZone: Europe/Paris # sinon l'horaire est en UTC
+      applications:
+        - wiki-prod # uniquement la prod
+      manualSync: false # même un sync manuel est bloqué hors fenêtre
   orphanedResources: {}
   sourceRepos:
     - https://github.com/DeudjuiMarcel/wiki-js
