@@ -139,7 +139,7 @@ kubectl get application test-default -n argocd \
 ```
 
 **Résultat** : l'Application est créée, mais en **`InvalidSpecError`**, avec un message indiquant que la destination (`https://kubernetes.default.svc`, namespace `default`) ne correspond à aucune destination autorisée dans le projet `wiki`. Son statut est `Unknown`, et **aucune ressource n'est créée** dans `default`.
-![Test default project](test-default.png)
+![Test default project](img/test-default.png)
 
 Nettoyage :
 ```bash
