@@ -179,10 +179,6 @@ Vérifier le retour à la normale :
 kubectl rollout status deployment/wiki-staging-wiki-plateform -n wiki-staging
 ```
 
-![Etat restauré de notre application suite à la correction du imagepullbackoff](img/s2backoverview.png)
-
-> À faire : `img/s2backoverview.png` est la capture de l'état Healthy après correction, à ajouter dans le dossier `img/` (le LaTeX d'origine réutilisait `s2command.png` à cet endroit).
-
 ### Ce qu'il ne faut pas faire
 
 | Option | Pourquoi l'éviter |
