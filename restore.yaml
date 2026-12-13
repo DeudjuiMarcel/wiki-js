@@ -1,0 +1,47 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restore-wiki
+  namespace: wiki-prod
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        db-access: "true"
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: restore
+          image: postgres:16-alpine
+          command:
+            - sh
+            - -c
+            - |
+              echo "Restauration  "
+              pg_restore --clean --if-exists --no-owner --exit-on-error -v \
+                -d "$PGDATABASE" /backup/backup-wiki-db.tar
+              echo "Terminé (code $?)"
+          env:
+            - name: PGHOST
+              value: wiki-prod-postgresql
+            - name: PGPORT
+              value: "5432"
+            - name: PGUSER
+              value: wiki-user
+            - name: PGDATABASE
+              value: wiki-db
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: wiki-db
+                  key: password
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+              readOnly: true
+      volumes:
+        - name: backup
+          persistentVolumeClaim:
+            claimName: wiki-backup

@@ -55,3 +55,6 @@ ha: false
 
 networkPolicy:
   enabled: true
+
+sealedSecret:
+  enabled: false
