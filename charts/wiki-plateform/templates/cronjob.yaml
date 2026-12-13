@@ -44,7 +44,7 @@ spec:
                 [
                   "/bin/sh",
                   "-c",
-                  "pg_dump  -F t -f /backup/backup-wiki-db.tar ; find /backup/ -name * -type f -mtime +{{ .Values.backup.retentionDays}} -exec rm -f {} \\; ",
+                  "pg_dump  -F t -f /backup/backup-wiki-db.tar; "
                 ]
               volumeMounts:
                 - name: wiki-backup
