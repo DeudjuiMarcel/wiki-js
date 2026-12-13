@@ -13,6 +13,9 @@ spec:
     - name: in-cluster
       namespace: wiki-prod
       server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
   orphanedResources: {}
   sourceRepos:
     - https://github.com/DeudjuiMarcel/wiki-js
