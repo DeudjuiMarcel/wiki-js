@@ -53,8 +53,8 @@ spec:
           restartPolicy: OnFailure
           volumes:
             - name: wiki-backup
-            persistentVolumeClaim:
-              claimName: wiki-backup
+              persistentVolumeClaim:
+                claimName: wiki-backup
 
 ---
 # https://kubernetes.io/docs/concepts/storage/persistent-volumes/
