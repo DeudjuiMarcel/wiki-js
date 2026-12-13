@@ -7,8 +7,3 @@ persistence:
 
 ingress:
   host: wiki-staging.tp.local
-
-image:
-  repository: ghcr.io/requarks/wiki
-  pullPolicy: IfNotPresent
-  tag: "2.5-hotfix"
