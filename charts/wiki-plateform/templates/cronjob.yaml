@@ -53,19 +53,9 @@ spec:
           restartPolicy: OnFailure
           volumes:
             - name: wiki-backup
-      volumeClaimTemplates:
-        - metadata:
-            name: wiki-backup
+            persistentVolumeClaim:
+              claimName: wiki-backup
 
-          spec:
-            accessModes:
-              - ReadWriteOnce
-
-            storageClassName: {{ .Values.postgresql.persistence.storageClass }}
-
-            resources:
-              requests:
-                storage: {{ .Values.postgresql.persistence.size }}
 ---
 # https://kubernetes.io/docs/concepts/storage/persistent-volumes/
 apiVersion: v1
