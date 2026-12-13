@@ -34,11 +34,12 @@ spec:
                 
                 - name: PGDATABASE
                   value: {{ .Values.postgresql.auth.database }}
+
                 - name: PGPASSWORD
-                valueFrom: 
-                  secretKeyRef:
-                    name: {{ required "postgresql.existingSecret est obligatoire" .Values.postgresql.auth.existingSecret }}
-                    key: {{ .Values.postgresql.auth.secretKey }}
+                    valueFrom: 
+                      secretKeyRef:
+                        name: {{ required "postgresql.existingSecret est obligatoire" .Values.postgresql.auth.existingSecret }}
+                        key: {{ .Values.postgresql.auth.secretKey }}
               args:
                 [
                   "/bin/sh",
