@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: test-default
+  namespace: argocd
+spec:
+  project: wiki
+  source:
+    repoURL: https://github.com/DeudjuiMarcel/wiki-js
+    targetRevision: main
+    path: charts/wiki-plateform
+    helm:
+      valueFiles:
+        - values.yaml
+        - values-staging.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
