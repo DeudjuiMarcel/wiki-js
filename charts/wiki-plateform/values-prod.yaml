@@ -2,9 +2,6 @@ replicaCount: 2
 
 ha: true
 
-persistence:
-  size: 3Gi
-
 backup:
   enabled: true
   retentionDays: "7"
@@ -25,6 +22,9 @@ postgresql:
     limits:
       memory: 512Mi
       cpu: 500m
+  persistence:
+    size: 3Gi
+    storageClass: local-path
 
 ingress:
   host: wiki.tp.local
