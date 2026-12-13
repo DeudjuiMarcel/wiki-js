@@ -12,6 +12,8 @@ spec:
   jobTemplate:
     spec:
       template:
+        label:
+          db-access: "true" 
         spec:
           containers:
             - name: bd-dump
