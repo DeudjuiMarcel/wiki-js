@@ -24,6 +24,13 @@ spec:
       applications:
         - wiki-prod # uniquement la prod
       manualSync: false # même un sync manuel est bloqué hors fenêtre
+  roles:
+    - name: doc-team
+      description: Voit le staging et la prod, ne synchronise que le staging
+      policies:
+        - p, proj:wiki:doc-team, applications, get,  wiki/*,            allow
+        - p, proj:wiki:doc-team, applications, sync, wiki/wiki-staging, allow
+
   orphanedResources: {}
   sourceRepos:
     - https://github.com/DeudjuiMarcel/wiki-js
